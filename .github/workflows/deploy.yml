@@ -24,11 +24,20 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
-          cache: 'npm'
+          node-version: '22'
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
 
       - name: Install dependencies
-        run: npm ci
+        run: |
+          if [ -f bun.lock ]; then
+            bun install --frozen-lockfile || bun install
+          elif [ -f package-lock.json ]; then
+            npm ci || npm install --legacy-peer-deps
+          else
+            bun install || npm install --legacy-peer-deps
+          fi
 
       - name: Compute GitHub Pages base path
         id: basepath

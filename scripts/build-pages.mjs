@@ -33,7 +33,9 @@ try {
   console.log(
     `Building static export for GitHub Pages (basePath: "${process.env.NEXT_PUBLIC_BASE_PATH || ''}")...`
   );
-  execSync('npx next build', {
+  const localNext = path.join(root, 'node_modules', '.bin', 'next');
+  const nextCmd = fs.existsSync(localNext) ? `"${localNext}" build` : 'npx next build';
+  execSync(nextCmd, {
     stdio: 'inherit',
     env: {
       ...process.env,
