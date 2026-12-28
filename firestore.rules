@@ -1,0 +1,353 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Reusable Primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidTimestamp(val) {
+      return val is timestamp;
+    }
+
+    // Entity Validators (strictly synced with firebase-blueprint.json)
+    function isValidProfile(data, userId) {
+      return data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidStr(data.displayName, 0, 120)
+        && (!('email' in data) || isValidStr(data.email, 0, 200))
+        && data.studyGoalPerDayMinutes is int
+        && data.studyGoalPerDayMinutes >= 15
+        && data.studyGoalPerDayMinutes <= 720
+        && data.themePreference in ['light', 'dark']
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCourse(data, userId) {
+      return data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidStr(data.code, 2, 24)
+        && data.code.matches('^[A-Za-z0-9\\- ]+$')
+        && isValidStr(data.title, 0, 160)
+        && data.department in ['GES', 'PSY', 'POS', 'SOC', 'FSS', 'OTHER']
+        && isValidStr(data.examDate, 10, 10)
+        && data.examDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && isValidStr(data.dayLabel, 1, 64)
+        && isValidStr(data.timeSlot, 1, 64)
+        && data.slotKey in ['slot1', 'slot2', 'slot3', 'slot4']
+        && data.durationMinutes is int
+        && data.durationMinutes >= 30
+        && data.durationMinutes <= 360
+        && isValidStr(data.venue, 0, 120)
+        && isValidStr(data.notes, 0, 5000)
+        && data.confidence in ['unstarted', 'reviewing', 'ready']
+        && data.completedTopics is list
+        && data.completedTopics.size() <= 40
+        && (data.completedTopics.size() == 0 || isValidStr(data.completedTopics[0], 1, 120))
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMaterial(data, userId) {
+      return data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidId(data.courseId)
+        && isValidStr(data.courseCode, 2, 24)
+        && isValidStr(data.title, 1, 200)
+        && isValidStr(data.fileName, 1, 240)
+        && data.fileType in ['pdf', 'docx', 'doc', 'txt', 'md', 'notes']
+        && data.fileSizeBytes is int
+        && data.fileSizeBytes >= 0
+        && data.fileSizeBytes <= 50000000
+        && isValidStr(data.summaryMarkdown, 0, 30000)
+        && data.keyPoints is list
+        && data.keyPoints.size() <= 25
+        && (data.keyPoints.size() == 0 || isValidStr(data.keyPoints[0], 1, 240))
+        && isValidStr(data.excerptText, 0, 40000)
+        && data.bookmarked is bool
+        && data.reviewed is bool
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidFlashcardDeck(data, userId) {
+      return data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidId(data.courseId)
+        && isValidStr(data.courseCode, 2, 24)
+        && isValidId(data.materialId)
+        && isValidStr(data.title, 1, 200)
+        && data.cards is list
+        && data.cards.size() <= 30
+        && (data.cards.size() == 0 || (
+          data.cards[0] is map
+          && isValidStr(data.cards[0].id, 1, 64)
+          && isValidStr(data.cards[0].front, 1, 600)
+          && isValidStr(data.cards[0].back, 1, 1500)
+        ))
+        && data.masteredIds is list
+        && data.masteredIds.size() <= 30
+        && (data.masteredIds.size() == 0 || isValidStr(data.masteredIds[0], 1, 64))
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMockExam(data, userId) {
+      return data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidId(data.courseId)
+        && isValidStr(data.courseCode, 2, 24)
+        && isValidStr(data.title, 1, 200)
+        && isValidStr(data.sourceFileName, 1, 240)
+        && isValidStr(data.instructions, 0, 2000)
+        && data.durationMinutes is int
+        && data.durationMinutes >= 5
+        && data.durationMinutes <= 300
+        && data.totalQuestions is int
+        && data.totalQuestions >= 1
+        && data.totalQuestions <= 80
+        && data.questionTypes is list
+        && data.questionTypes.size() >= 1
+        && data.questionTypes.size() <= 5
+        && data.questionTypes.hasOnly(['mcq', 'true_false', 'short_answer'])
+        && data.questions is list
+        && data.questions.size() >= 1
+        && data.questions.size() <= 80
+        && data.questions.size() == data.totalQuestions
+        && data.questions[0] is map
+        && isValidStr(data.questions[0].id, 1, 64)
+        && isValidStr(data.questions[0].prompt, 1, 2500)
+        && data.questions[0].type in ['mcq', 'true_false', 'short_answer']
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAttempt(data, userId) {
+      return data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isValidId(data.courseId)
+        && isValidStr(data.courseCode, 2, 24)
+        && isValidId(data.examId)
+        && isValidStr(data.examTitle, 1, 200)
+        && data.mode in ['exam', 'practice']
+        && (data.scorePercent is int || data.scorePercent is float)
+        && data.scorePercent >= 0
+        && data.scorePercent <= 100
+        && data.correctCount is int
+        && data.correctCount >= 0
+        && data.correctCount <= 80
+        && data.totalQuestions is int
+        && data.totalQuestions >= 1
+        && data.totalQuestions <= 80
+        && data.correctCount <= data.totalQuestions
+        && data.durationSeconds is int
+        && data.durationSeconds >= 0
+        && data.durationSeconds <= 36000
+        && data.status == 'completed'
+        && data.answers is map
+        && data.answers.size() <= 80
+        && data.questionResults is map
+        && data.questionResults.size() <= 80
+        && isValidTimestamp(data.createdAt);
+    }
+
+    // 1. Private User Profile (PII isolated)
+    match /users/{userId}/profile/{docId} {
+      allow get: if isValidId(userId) && isValidId(docId) && isOwner(userId);
+      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidId(docId)
+        && docId == 'info'
+        && incoming().keys().hasAll(['ownerId', 'displayName', 'studyGoalPerDayMinutes', 'themePreference', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'displayName', 'email', 'studyGoalPerDayMinutes', 'themePreference', 'createdAt', 'updatedAt'])
+        && isValidProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidId(docId)
+        && isValidProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'studyGoalPerDayMinutes', 'themePreference', 'updatedAt'])
+        );
+      allow delete: if false;
+    }
+
+    // 2. Courses (Exam Timetable Foundation)
+    match /users/{userId}/courses/{courseId} {
+      allow get: if isValidId(userId) && isValidId(courseId) && isOwner(userId);
+      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidId(courseId)
+        && incoming().keys().hasAll(['ownerId', 'code', 'title', 'department', 'examDate', 'dayLabel', 'timeSlot', 'slotKey', 'durationMinutes', 'venue', 'notes', 'confidence', 'completedTopics', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'code', 'title', 'department', 'examDate', 'dayLabel', 'timeSlot', 'slotKey', 'durationMinutes', 'venue', 'notes', 'confidence', 'completedTopics', 'createdAt', 'updatedAt'])
+        && isValidCourse(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidId(courseId)
+        && isValidCourse(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update course schedule or metadata
+          incoming().diff(existing()).affectedKeys().hasOnly(['code', 'title', 'department', 'examDate', 'dayLabel', 'timeSlot', 'slotKey', 'durationMinutes', 'venue', 'updatedAt'])
+          // Action: Update study notes, readiness, or completed topics
+          || incoming().diff(existing()).affectedKeys().hasOnly(['notes', 'confidence', 'completedTopics', 'updatedAt'])
+          // Action: Update title and metadata together
+          || incoming().diff(existing()).affectedKeys().hasOnly(['title', 'venue', 'notes', 'confidence', 'completedTopics', 'updatedAt'])
+        );
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(courseId);
+    }
+
+    // 3. Uploaded Course Materials & Study Guides
+    match /users/{userId}/materials/{materialId} {
+      allow get: if isValidId(userId) && isValidId(materialId) && isOwner(userId);
+      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidId(materialId)
+        && incoming().keys().hasAll(['ownerId', 'courseId', 'courseCode', 'title', 'fileName', 'fileType', 'fileSizeBytes', 'summaryMarkdown', 'keyPoints', 'excerptText', 'bookmarked', 'reviewed', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'courseId', 'courseCode', 'title', 'fileName', 'fileType', 'fileSizeBytes', 'summaryMarkdown', 'keyPoints', 'excerptText', 'bookmarked', 'reviewed', 'createdAt', 'updatedAt'])
+        && isValidMaterial(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/users/$(userId)/courses/$(incoming().courseId));
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidId(materialId)
+        && isValidMaterial(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().courseId == existing().courseId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Toggle bookmark or reviewed status
+          incoming().diff(existing()).affectedKeys().hasOnly(['bookmarked', 'reviewed', 'updatedAt'])
+          // Action: Edit title or study summary notes
+          || incoming().diff(existing()).affectedKeys().hasOnly(['title', 'summaryMarkdown', 'keyPoints', 'updatedAt'])
+        );
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(materialId);
+    }
+
+    // 4. Flashcard Decks (1 doc per uploaded material)
+    match /users/{userId}/flashcardDecks/{deckId} {
+      allow get: if isValidId(userId) && isValidId(deckId) && isOwner(userId);
+      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidId(deckId)
+        && incoming().keys().hasAll(['ownerId', 'courseId', 'courseCode', 'materialId', 'title', 'cards', 'masteredIds', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'courseId', 'courseCode', 'materialId', 'title', 'cards', 'masteredIds', 'createdAt', 'updatedAt'])
+        && isValidFlashcardDeck(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/users/$(userId)/courses/$(incoming().courseId))
+        && exists(/databases/$(database)/documents/users/$(userId)/materials/$(incoming().materialId));
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidId(deckId)
+        && isValidFlashcardDeck(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().courseId == existing().courseId
+        && incoming().materialId == existing().materialId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Track mastered flashcards
+          incoming().diff(existing()).affectedKeys().hasOnly(['masteredIds', 'updatedAt'])
+          // Action: Rename deck
+          || incoming().diff(existing()).affectedKeys().hasOnly(['title', 'updatedAt'])
+        );
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(deckId);
+    }
+
+    // 5. Mock Exams (converted from uploaded doc files)
+    match /users/{userId}/mockExams/{examId} {
+      allow get: if isValidId(userId) && isValidId(examId) && isOwner(userId);
+      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidId(examId)
+        && incoming().keys().hasAll(['ownerId', 'courseId', 'courseCode', 'title', 'sourceFileName', 'instructions', 'durationMinutes', 'totalQuestions', 'questionTypes', 'questions', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'courseId', 'courseCode', 'title', 'sourceFileName', 'instructions', 'durationMinutes', 'totalQuestions', 'questionTypes', 'questions', 'createdAt', 'updatedAt'])
+        && isValidMockExam(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/users/$(userId)/courses/$(incoming().courseId));
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidId(examId)
+        && isValidMockExam(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().courseId == existing().courseId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Edit exam title, instructions, or duration
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'instructions', 'durationMinutes', 'updatedAt'])
+          // Action: Edit parsed questions
+          || incoming().diff(existing()).affectedKeys().hasOnly(['questions', 'totalQuestions', 'questionTypes', 'updatedAt'])
+        );
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(examId);
+    }
+
+    // 6. Completed Exam Attempts (Terminal / Immutable after submit)
+    match /users/{userId}/examAttempts/{attemptId} {
+      allow get: if isValidId(userId) && isValidId(attemptId) && isOwner(userId);
+      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidId(attemptId)
+        && incoming().keys().hasAll(['ownerId', 'courseId', 'courseCode', 'examId', 'examTitle', 'mode', 'scorePercent', 'correctCount', 'totalQuestions', 'durationSeconds', 'status', 'answers', 'questionResults', 'createdAt'])
+        && incoming().keys().hasOnly(['ownerId', 'courseId', 'courseCode', 'examId', 'examTitle', 'mode', 'scorePercent', 'correctCount', 'totalQuestions', 'durationSeconds', 'status', 'answers', 'questionResults', 'createdAt'])
+        && isValidAttempt(incoming(), userId)
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/users/$(userId)/courses/$(incoming().courseId))
+        && exists(/databases/$(database)/documents/users/$(userId)/mockExams/$(incoming().examId));
+      allow update: if false;
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(attemptId);
+    }
+  }
+}

@@ -1,0 +1,149 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Private user study preferences and account metadata isolated under the owner UID.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "studyGoalPerDayMinutes": { "type": "integer", "description": "Daily study target in minutes (15-720)." },
+        "themePreference": { "type": "string", "enum": ["light", "dark"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "displayName", "studyGoalPerDayMinutes", "themePreference", "createdAt", "updatedAt"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "Exam timetable entry and study tracking state for a single course.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "code": { "type": "string", "minLength": 2, "maxLength": 24, "pattern": "^[A-Za-z0-9\\- ]+$" },
+        "title": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "department": { "type": "string", "enum": ["GES", "PSY", "POS", "SOC", "FSS", "OTHER"] },
+        "examDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "dayLabel": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "timeSlot": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "slotKey": { "type": "string", "enum": ["slot1", "slot2", "slot3", "slot4"] },
+        "durationMinutes": { "type": "integer", "description": "Exam duration in minutes (30-360)." },
+        "venue": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 5000 },
+        "confidence": { "type": "string", "enum": ["unstarted", "reviewing", "ready"] },
+        "completedTopics": { "type": "array", "description": "Bounded list of completed syllabus topic labels (max 40)." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "code", "title", "department", "examDate", "dayLabel", "timeSlot", "slotKey", "durationMinutes", "venue", "notes", "confidence", "completedTopics", "createdAt", "updatedAt"]
+    },
+    "CourseMaterial": {
+      "title": "Course Material",
+      "description": "Uploaded course material converted into a structured study guide and excerpt.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "courseCode": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "fileType": { "type": "string", "enum": ["pdf", "docx", "doc", "txt", "md", "notes"] },
+        "fileSizeBytes": { "type": "integer", "description": "Original file size in bytes." },
+        "summaryMarkdown": { "type": "string", "minLength": 0, "maxLength": 30000 },
+        "keyPoints": { "type": "array", "description": "Bounded list of key study topics (max 25)." },
+        "excerptText": { "type": "string", "minLength": 0, "maxLength": 40000 },
+        "bookmarked": { "type": "boolean" },
+        "reviewed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "courseId", "courseCode", "title", "fileName", "fileType", "fileSizeBytes", "summaryMarkdown", "keyPoints", "excerptText", "bookmarked", "reviewed", "createdAt", "updatedAt"]
+    },
+    "FlashcardDeck": {
+      "title": "Flashcard Deck",
+      "description": "Compact deck of flashcards extracted from an uploaded course material.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "courseCode": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "materialId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "cards": { "type": "array", "description": "Bounded list of flashcard objects {id, front, back, topic} (max 30)." },
+        "masteredIds": { "type": "array", "description": "Bounded list of mastered card IDs (max 30)." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "courseId", "courseCode", "materialId", "title", "cards", "masteredIds", "createdAt", "updatedAt"]
+    },
+    "MockExam": {
+      "title": "Mock Exam",
+      "description": "Interactive mock exam generated from an uploaded document file.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "courseCode": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "sourceFileName": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "instructions": { "type": "string", "minLength": 0, "maxLength": 2000 },
+        "durationMinutes": { "type": "integer", "description": "Mock exam duration in minutes (5-300)." },
+        "totalQuestions": { "type": "integer", "description": "Number of questions (1-80)." },
+        "questionTypes": { "type": "array", "description": "Types included: mcq, true_false, short_answer (max 5)." },
+        "questions": { "type": "array", "description": "Bounded list of structured question objects (max 80)." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "courseId", "courseCode", "title", "sourceFileName", "instructions", "durationMinutes", "totalQuestions", "questionTypes", "questions", "createdAt", "updatedAt"]
+    },
+    "ExamAttempt": {
+      "title": "Exam Attempt",
+      "description": "Immutable completed mock exam submission record and score summary.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "courseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "courseCode": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "examId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "examTitle": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "mode": { "type": "string", "enum": ["exam", "practice"] },
+        "scorePercent": { "type": "number", "description": "Score percentage 0 to 100." },
+        "correctCount": { "type": "integer", "description": "Correct answers count 0 to 80." },
+        "totalQuestions": { "type": "integer", "description": "Total questions 1 to 80." },
+        "durationSeconds": { "type": "integer", "description": "Elapsed seconds 0 to 36000." },
+        "status": { "type": "string", "enum": ["completed"] },
+        "answers": { "type": "object", "description": "Map of questionId to submitted answer string (max 80 entries)." },
+        "questionResults": { "type": "object", "description": "Map of questionId to boolean correctness result (max 80 entries)." },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "courseId", "courseCode", "examId", "examTitle", "mode", "scorePercent", "correctCount", "totalQuestions", "durationSeconds", "status", "answers", "questionResults", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/profile/{docId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and study preferences."
+    },
+    "/users/{userId}/courses/{courseId}": {
+      "schema": { "$ref": "#/entities/Course" },
+      "description": "User's exam timetable courses and study progress."
+    },
+    "/users/{userId}/materials/{materialId}": {
+      "schema": { "$ref": "#/entities/CourseMaterial" },
+      "description": "Uploaded course materials and structured study guides."
+    },
+    "/users/{userId}/flashcardDecks/{deckId}": {
+      "schema": { "$ref": "#/entities/FlashcardDeck" },
+      "description": "Flashcard decks generated from course materials."
+    },
+    "/users/{userId}/mockExams/{examId}": {
+      "schema": { "$ref": "#/entities/MockExam" },
+      "description": "Structured mock exams converted from uploaded documents."
+    },
+    "/users/{userId}/examAttempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/ExamAttempt" },
+      "description": "Immutable completed mock exam attempts."
+    }
+  }
+}
