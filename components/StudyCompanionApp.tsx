@@ -49,6 +49,7 @@ import type {
   UserProfile,
 } from '@/lib/types';
 import { useFirebase } from './FirebaseProvider';
+import { LoginView } from './LoginView';
 import { AppShell } from './AppShell';
 import { ScheduleView } from './ScheduleView';
 import { CoursesGridView } from './CoursesGridView';
@@ -84,6 +85,25 @@ function sortCourses(list: CourseRecord[]): CourseRecord[] {
 }
 
 export function StudyCompanionApp() {
+  const { user, authReady, isAuthorized, emailVerified } = useFirebase();
+
+  if (!authReady) {
+    return (
+      <div className="min-h-dvh w-full bg-[#f4f7fc] dark:bg-[#0c1322] flex flex-col items-center justify-center gap-3 text-[#4b5d7a] dark:text-[#9db0ce]">
+        <Loader2 className="w-6 h-6 animate-spin text-[#1d5fd6] dark:text-[#7ab0ff]" />
+        <p className="text-sm font-medium">Loading LiPrep...</p>
+      </div>
+    );
+  }
+
+  if (!user || !isAuthorized || !emailVerified) {
+    return <LoginView />;
+  }
+
+  return <AuthenticatedStudyWorkspace key={user.uid} />;
+}
+
+function AuthenticatedStudyWorkspace() {
   const { user, authReady, authError, clearAuthError, theme, setTheme } = useFirebase();
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('schedule');
@@ -98,11 +118,11 @@ export function StudyCompanionApp() {
   const [courseModalOpen, setCourseModalOpen] = useState(false);
   const [editingCourse, setEditingCourse] = useState<CourseRecord | null>(null);
 
-  // Local device persistence (works immediately without sign-in)
+  // Local device persistence (tracks prebuilt guide bookmarks & flashcard progress)
   const [localState, setLocalState] = useState<LocalStudyState>(EMPTY_LOCAL_STATE);
   const localHydratedRef = useRef(false);
 
-  // Optional cloud sync state when user signs in with Google
+  // Shared cloud workspace state
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [cloudCourses, setCloudCourses] = useState<CourseRecord[]>([]);
   const [cloudMaterials, setCloudMaterials] = useState<CourseMaterialRecord[]>([]);

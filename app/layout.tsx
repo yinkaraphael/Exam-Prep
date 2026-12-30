@@ -19,18 +19,18 @@ const sourceSans = Source_Sans_3({
 });
 
 export const metadata: Metadata = {
-  title: "Li's exam prep",
+  title: 'LiPrep',
   description:
     'Mobile-first exam study companion built around your exam timetable, with course material uploads, structured study guides, flashcards, and doc-to-mock-exam conversion.',
   openGraph: {
-    title: "Li's exam prep",
+    title: 'LiPrep',
     description:
       'Mobile-first exam study companion built around your exam timetable, with course material uploads, structured study guides, flashcards, and doc-to-mock-exam conversion.',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: "Li's exam prep",
+    title: 'LiPrep',
     description:
       'Mobile-first exam study companion built around your exam timetable, with course material uploads, structured study guides, flashcards, and doc-to-mock-exam conversion.',
   },

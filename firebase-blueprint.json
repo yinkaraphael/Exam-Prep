@@ -17,10 +17,11 @@
     },
     "Course": {
       "title": "Course",
-      "description": "Exam timetable entry and study tracking state for a single course.",
+      "description": "Shared exam timetable entry and study tracking state for a single course.",
       "type": "object",
       "properties": {
         "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "code": { "type": "string", "minLength": 2, "maxLength": 24, "pattern": "^[A-Za-z0-9\\- ]+$" },
         "title": { "type": "string", "minLength": 0, "maxLength": 160 },
         "department": { "type": "string", "enum": ["GES", "PSY", "POS", "SOC", "FSS", "OTHER"] },
@@ -36,14 +37,15 @@
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["ownerId", "code", "title", "department", "examDate", "dayLabel", "timeSlot", "slotKey", "durationMinutes", "venue", "notes", "confidence", "completedTopics", "createdAt", "updatedAt"]
+      "required": ["ownerId", "workspaceId", "code", "title", "department", "examDate", "dayLabel", "timeSlot", "slotKey", "durationMinutes", "venue", "notes", "confidence", "completedTopics", "createdAt", "updatedAt"]
     },
     "CourseMaterial": {
       "title": "Course Material",
-      "description": "Uploaded course material converted into a structured study guide and excerpt.",
+      "description": "Shared uploaded course material converted into a structured study guide and excerpt.",
       "type": "object",
       "properties": {
         "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "courseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "courseCode": { "type": "string", "minLength": 2, "maxLength": 24 },
         "title": { "type": "string", "minLength": 1, "maxLength": 200 },
@@ -58,14 +60,15 @@
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["ownerId", "courseId", "courseCode", "title", "fileName", "fileType", "fileSizeBytes", "summaryMarkdown", "keyPoints", "excerptText", "bookmarked", "reviewed", "createdAt", "updatedAt"]
+      "required": ["ownerId", "workspaceId", "courseId", "courseCode", "title", "fileName", "fileType", "fileSizeBytes", "summaryMarkdown", "keyPoints", "excerptText", "bookmarked", "reviewed", "createdAt", "updatedAt"]
     },
     "FlashcardDeck": {
       "title": "Flashcard Deck",
-      "description": "Compact deck of flashcards extracted from an uploaded course material.",
+      "description": "Shared compact deck of flashcards extracted from an uploaded course material.",
       "type": "object",
       "properties": {
         "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "courseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "courseCode": { "type": "string", "minLength": 2, "maxLength": 24 },
         "materialId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
@@ -75,14 +78,15 @@
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["ownerId", "courseId", "courseCode", "materialId", "title", "cards", "masteredIds", "createdAt", "updatedAt"]
+      "required": ["ownerId", "workspaceId", "courseId", "courseCode", "materialId", "title", "cards", "masteredIds", "createdAt", "updatedAt"]
     },
     "MockExam": {
       "title": "Mock Exam",
-      "description": "Interactive mock exam generated from an uploaded document file.",
+      "description": "Shared interactive mock exam generated from an uploaded document file.",
       "type": "object",
       "properties": {
         "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "courseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "courseCode": { "type": "string", "minLength": 2, "maxLength": 24 },
         "title": { "type": "string", "minLength": 1, "maxLength": 200 },
@@ -95,14 +99,15 @@
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["ownerId", "courseId", "courseCode", "title", "sourceFileName", "instructions", "durationMinutes", "totalQuestions", "questionTypes", "questions", "createdAt", "updatedAt"]
+      "required": ["ownerId", "workspaceId", "courseId", "courseCode", "title", "sourceFileName", "instructions", "durationMinutes", "totalQuestions", "questionTypes", "questions", "createdAt", "updatedAt"]
     },
     "ExamAttempt": {
       "title": "Exam Attempt",
-      "description": "Immutable completed mock exam submission record and score summary.",
+      "description": "Immutable completed mock exam submission record and score summary in the shared workspace.",
       "type": "object",
       "properties": {
         "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "courseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "courseCode": { "type": "string", "minLength": 2, "maxLength": 24 },
         "examId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
@@ -117,7 +122,7 @@
         "questionResults": { "type": "object", "description": "Map of questionId to boolean correctness result (max 80 entries)." },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["ownerId", "courseId", "courseCode", "examId", "examTitle", "mode", "scorePercent", "correctCount", "totalQuestions", "durationSeconds", "status", "answers", "questionResults", "createdAt"]
+      "required": ["ownerId", "workspaceId", "courseId", "courseCode", "examId", "examTitle", "mode", "scorePercent", "correctCount", "totalQuestions", "durationSeconds", "status", "answers", "questionResults", "createdAt"]
     }
   },
   "firestore": {
@@ -125,25 +130,25 @@
       "schema": { "$ref": "#/entities/UserProfile" },
       "description": "Private user profile and study preferences."
     },
-    "/users/{userId}/courses/{courseId}": {
+    "/workspaces/{workspaceId}/courses/{courseId}": {
       "schema": { "$ref": "#/entities/Course" },
-      "description": "User's exam timetable courses and study progress."
+      "description": "Shared exam timetable courses and study progress."
     },
-    "/users/{userId}/materials/{materialId}": {
+    "/workspaces/{workspaceId}/materials/{materialId}": {
       "schema": { "$ref": "#/entities/CourseMaterial" },
-      "description": "Uploaded course materials and structured study guides."
+      "description": "Shared uploaded course materials and structured study guides."
     },
-    "/users/{userId}/flashcardDecks/{deckId}": {
+    "/workspaces/{workspaceId}/flashcardDecks/{deckId}": {
       "schema": { "$ref": "#/entities/FlashcardDeck" },
-      "description": "Flashcard decks generated from course materials."
+      "description": "Shared flashcard decks generated from course materials."
     },
-    "/users/{userId}/mockExams/{examId}": {
+    "/workspaces/{workspaceId}/mockExams/{examId}": {
       "schema": { "$ref": "#/entities/MockExam" },
-      "description": "Structured mock exams converted from uploaded documents."
+      "description": "Shared structured mock exams converted from uploaded documents."
     },
-    "/users/{userId}/examAttempts/{attemptId}": {
+    "/workspaces/{workspaceId}/examAttempts/{attemptId}": {
       "schema": { "$ref": "#/entities/ExamAttempt" },
-      "description": "Immutable completed mock exam attempts."
+      "description": "Shared immutable completed mock exam attempts."
     }
   }
 }

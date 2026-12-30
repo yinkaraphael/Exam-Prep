@@ -13,6 +13,7 @@ export interface UserProfile {
 export interface CourseRecord {
   id: string;
   ownerId: string;
+  workspaceId?: string;
   code: string;
   title: string;
   department: Department;
@@ -32,6 +33,7 @@ export interface CourseRecord {
 export interface CourseMaterialRecord {
   id: string;
   ownerId: string;
+  workspaceId?: string;
   courseId: string;
   courseCode: string;
   title: string;
@@ -60,6 +62,7 @@ export interface FlashcardItem {
 export interface FlashcardDeckRecord {
   id: string;
   ownerId: string;
+  workspaceId?: string;
   courseId: string;
   courseCode: string;
   materialId: string;
@@ -85,6 +88,7 @@ export interface MockQuestion {
 export interface MockExamRecord {
   id: string;
   ownerId: string;
+  workspaceId?: string;
   courseId: string;
   courseCode: string;
   title: string;
@@ -102,6 +106,7 @@ export interface MockExamRecord {
 export interface ExamAttemptRecord {
   id: string;
   ownerId: string;
+  workspaceId?: string;
   courseId: string;
   courseCode: string;
   examId: string;

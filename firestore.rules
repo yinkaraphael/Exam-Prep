@@ -23,6 +23,19 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.email_verified == true;
     }
 
+    function isAllowedUser() {
+      return isVerified()
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() in [
+          'oyeladeraphael@gmail.com',
+          'sherifatallimod@gmail.com'
+        ];
+    }
+
+    function isSharedWorkspace(workspaceId) {
+      return workspaceId == 'shared-exam-prep';
+    }
+
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
@@ -57,8 +70,9 @@ service cloud.firestore {
         && isValidTimestamp(data.updatedAt);
     }
 
-    function isValidCourse(data, userId) {
-      return data.ownerId == userId
+    function isValidCourse(data, workspaceId) {
+      return data.workspaceId == workspaceId
+        && isValidId(data.workspaceId)
         && isValidId(data.ownerId)
         && isValidStr(data.code, 2, 24)
         && data.code.matches('^[A-Za-z0-9\\- ]+$')
@@ -82,8 +96,9 @@ service cloud.firestore {
         && isValidTimestamp(data.updatedAt);
     }
 
-    function isValidMaterial(data, userId) {
-      return data.ownerId == userId
+    function isValidMaterial(data, workspaceId) {
+      return data.workspaceId == workspaceId
+        && isValidId(data.workspaceId)
         && isValidId(data.ownerId)
         && isValidId(data.courseId)
         && isValidStr(data.courseCode, 2, 24)
@@ -104,8 +119,9 @@ service cloud.firestore {
         && isValidTimestamp(data.updatedAt);
     }
 
-    function isValidFlashcardDeck(data, userId) {
-      return data.ownerId == userId
+    function isValidFlashcardDeck(data, workspaceId) {
+      return data.workspaceId == workspaceId
+        && isValidId(data.workspaceId)
         && isValidId(data.ownerId)
         && isValidId(data.courseId)
         && isValidStr(data.courseCode, 2, 24)
@@ -126,8 +142,9 @@ service cloud.firestore {
         && isValidTimestamp(data.updatedAt);
     }
 
-    function isValidMockExam(data, userId) {
-      return data.ownerId == userId
+    function isValidMockExam(data, workspaceId) {
+      return data.workspaceId == workspaceId
+        && isValidId(data.workspaceId)
         && isValidId(data.ownerId)
         && isValidId(data.courseId)
         && isValidStr(data.courseCode, 2, 24)
@@ -156,8 +173,9 @@ service cloud.firestore {
         && isValidTimestamp(data.updatedAt);
     }
 
-    function isValidAttempt(data, userId) {
-      return data.ownerId == userId
+    function isValidAttempt(data, workspaceId) {
+      return data.workspaceId == workspaceId
+        && isValidId(data.workspaceId)
         && isValidId(data.ownerId)
         && isValidId(data.courseId)
         && isValidStr(data.courseCode, 2, 24)
@@ -185,11 +203,12 @@ service cloud.firestore {
         && isValidTimestamp(data.createdAt);
     }
 
-    // 1. Private User Profile (PII isolated)
+    // 1. Private User Profile (PII strictly isolated per owner)
     match /users/{userId}/profile/{docId} {
-      allow get: if isValidId(userId) && isValidId(docId) && isOwner(userId);
-      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
-      allow create: if isVerifiedOwner(userId)
+      allow get: if isValidId(userId) && isValidId(docId) && isOwner(userId) && isAllowedUser();
+      allow list: if isAllowedUser() && isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isAllowedUser()
+        && isVerifiedOwner(userId)
         && isValidId(userId)
         && isValidId(docId)
         && docId == 'info'
@@ -198,7 +217,8 @@ service cloud.firestore {
         && isValidProfile(incoming(), userId)
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
-      allow update: if isVerifiedOwner(userId)
+      allow update: if isAllowedUser()
+        && isVerifiedOwner(userId)
         && isValidId(userId)
         && isValidId(docId)
         && isValidProfile(incoming(), userId)
@@ -211,22 +231,26 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // 2. Courses (Exam Timetable Foundation)
-    match /users/{userId}/courses/{courseId} {
-      allow get: if isValidId(userId) && isValidId(courseId) && isOwner(userId);
-      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
-      allow create: if isVerifiedOwner(userId)
-        && isValidId(userId)
+    // 2. Shared Workspace Courses (Exam Timetable Foundation)
+    match /workspaces/{workspaceId}/courses/{courseId} {
+      allow get: if isValidId(workspaceId) && isValidId(courseId) && isSharedWorkspace(workspaceId) && isAllowedUser();
+      allow list: if isAllowedUser() && isSharedWorkspace(workspaceId) && existing().workspaceId == workspaceId;
+      allow create: if isAllowedUser()
+        && isSharedWorkspace(workspaceId)
+        && isValidId(workspaceId)
         && isValidId(courseId)
-        && incoming().keys().hasAll(['ownerId', 'code', 'title', 'department', 'examDate', 'dayLabel', 'timeSlot', 'slotKey', 'durationMinutes', 'venue', 'notes', 'confidence', 'completedTopics', 'createdAt', 'updatedAt'])
-        && incoming().keys().hasOnly(['ownerId', 'code', 'title', 'department', 'examDate', 'dayLabel', 'timeSlot', 'slotKey', 'durationMinutes', 'venue', 'notes', 'confidence', 'completedTopics', 'createdAt', 'updatedAt'])
-        && isValidCourse(incoming(), userId)
+        && incoming().keys().hasAll(['ownerId', 'workspaceId', 'code', 'title', 'department', 'examDate', 'dayLabel', 'timeSlot', 'slotKey', 'durationMinutes', 'venue', 'notes', 'confidence', 'completedTopics', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'workspaceId', 'code', 'title', 'department', 'examDate', 'dayLabel', 'timeSlot', 'slotKey', 'durationMinutes', 'venue', 'notes', 'confidence', 'completedTopics', 'createdAt', 'updatedAt'])
+        && incoming().ownerId == request.auth.uid
+        && isValidCourse(incoming(), workspaceId)
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
-      allow update: if isVerifiedOwner(userId)
-        && isValidId(userId)
+      allow update: if isAllowedUser()
+        && isSharedWorkspace(workspaceId)
+        && isValidId(workspaceId)
         && isValidId(courseId)
-        && isValidCourse(incoming(), userId)
+        && isValidCourse(incoming(), workspaceId)
+        && incoming().workspaceId == existing().workspaceId
         && incoming().ownerId == existing().ownerId
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
@@ -238,26 +262,30 @@ service cloud.firestore {
           // Action: Update title and metadata together
           || incoming().diff(existing()).affectedKeys().hasOnly(['title', 'venue', 'notes', 'confidence', 'completedTopics', 'updatedAt'])
         );
-      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(courseId);
+      allow delete: if isAllowedUser() && isSharedWorkspace(workspaceId) && isValidId(workspaceId) && isValidId(courseId);
     }
 
-    // 3. Uploaded Course Materials & Study Guides
-    match /users/{userId}/materials/{materialId} {
-      allow get: if isValidId(userId) && isValidId(materialId) && isOwner(userId);
-      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
-      allow create: if isVerifiedOwner(userId)
-        && isValidId(userId)
+    // 3. Shared Workspace Course Materials & Study Guides
+    match /workspaces/{workspaceId}/materials/{materialId} {
+      allow get: if isValidId(workspaceId) && isValidId(materialId) && isSharedWorkspace(workspaceId) && isAllowedUser();
+      allow list: if isAllowedUser() && isSharedWorkspace(workspaceId) && existing().workspaceId == workspaceId;
+      allow create: if isAllowedUser()
+        && isSharedWorkspace(workspaceId)
+        && isValidId(workspaceId)
         && isValidId(materialId)
-        && incoming().keys().hasAll(['ownerId', 'courseId', 'courseCode', 'title', 'fileName', 'fileType', 'fileSizeBytes', 'summaryMarkdown', 'keyPoints', 'excerptText', 'bookmarked', 'reviewed', 'createdAt', 'updatedAt'])
-        && incoming().keys().hasOnly(['ownerId', 'courseId', 'courseCode', 'title', 'fileName', 'fileType', 'fileSizeBytes', 'summaryMarkdown', 'keyPoints', 'excerptText', 'bookmarked', 'reviewed', 'createdAt', 'updatedAt'])
-        && isValidMaterial(incoming(), userId)
+        && incoming().keys().hasAll(['ownerId', 'workspaceId', 'courseId', 'courseCode', 'title', 'fileName', 'fileType', 'fileSizeBytes', 'summaryMarkdown', 'keyPoints', 'excerptText', 'bookmarked', 'reviewed', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'workspaceId', 'courseId', 'courseCode', 'title', 'fileName', 'fileType', 'fileSizeBytes', 'summaryMarkdown', 'keyPoints', 'excerptText', 'bookmarked', 'reviewed', 'createdAt', 'updatedAt'])
+        && incoming().ownerId == request.auth.uid
+        && isValidMaterial(incoming(), workspaceId)
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
-        && exists(/databases/$(database)/documents/users/$(userId)/courses/$(incoming().courseId));
-      allow update: if isVerifiedOwner(userId)
-        && isValidId(userId)
+        && exists(/databases/$(database)/documents/workspaces/$(workspaceId)/courses/$(incoming().courseId));
+      allow update: if isAllowedUser()
+        && isSharedWorkspace(workspaceId)
+        && isValidId(workspaceId)
         && isValidId(materialId)
-        && isValidMaterial(incoming(), userId)
+        && isValidMaterial(incoming(), workspaceId)
+        && incoming().workspaceId == existing().workspaceId
         && incoming().ownerId == existing().ownerId
         && incoming().courseId == existing().courseId
         && incoming().createdAt == existing().createdAt
@@ -268,27 +296,31 @@ service cloud.firestore {
           // Action: Edit title or study summary notes
           || incoming().diff(existing()).affectedKeys().hasOnly(['title', 'summaryMarkdown', 'keyPoints', 'updatedAt'])
         );
-      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(materialId);
+      allow delete: if isAllowedUser() && isSharedWorkspace(workspaceId) && isValidId(workspaceId) && isValidId(materialId);
     }
 
-    // 4. Flashcard Decks (1 doc per uploaded material)
-    match /users/{userId}/flashcardDecks/{deckId} {
-      allow get: if isValidId(userId) && isValidId(deckId) && isOwner(userId);
-      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
-      allow create: if isVerifiedOwner(userId)
-        && isValidId(userId)
+    // 4. Shared Workspace Flashcard Decks
+    match /workspaces/{workspaceId}/flashcardDecks/{deckId} {
+      allow get: if isValidId(workspaceId) && isValidId(deckId) && isSharedWorkspace(workspaceId) && isAllowedUser();
+      allow list: if isAllowedUser() && isSharedWorkspace(workspaceId) && existing().workspaceId == workspaceId;
+      allow create: if isAllowedUser()
+        && isSharedWorkspace(workspaceId)
+        && isValidId(workspaceId)
         && isValidId(deckId)
-        && incoming().keys().hasAll(['ownerId', 'courseId', 'courseCode', 'materialId', 'title', 'cards', 'masteredIds', 'createdAt', 'updatedAt'])
-        && incoming().keys().hasOnly(['ownerId', 'courseId', 'courseCode', 'materialId', 'title', 'cards', 'masteredIds', 'createdAt', 'updatedAt'])
-        && isValidFlashcardDeck(incoming(), userId)
+        && incoming().keys().hasAll(['ownerId', 'workspaceId', 'courseId', 'courseCode', 'materialId', 'title', 'cards', 'masteredIds', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'workspaceId', 'courseId', 'courseCode', 'materialId', 'title', 'cards', 'masteredIds', 'createdAt', 'updatedAt'])
+        && incoming().ownerId == request.auth.uid
+        && isValidFlashcardDeck(incoming(), workspaceId)
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
-        && exists(/databases/$(database)/documents/users/$(userId)/courses/$(incoming().courseId))
-        && exists(/databases/$(database)/documents/users/$(userId)/materials/$(incoming().materialId));
-      allow update: if isVerifiedOwner(userId)
-        && isValidId(userId)
+        && exists(/databases/$(database)/documents/workspaces/$(workspaceId)/courses/$(incoming().courseId))
+        && exists(/databases/$(database)/documents/workspaces/$(workspaceId)/materials/$(incoming().materialId));
+      allow update: if isAllowedUser()
+        && isSharedWorkspace(workspaceId)
+        && isValidId(workspaceId)
         && isValidId(deckId)
-        && isValidFlashcardDeck(incoming(), userId)
+        && isValidFlashcardDeck(incoming(), workspaceId)
+        && incoming().workspaceId == existing().workspaceId
         && incoming().ownerId == existing().ownerId
         && incoming().courseId == existing().courseId
         && incoming().materialId == existing().materialId
@@ -300,26 +332,30 @@ service cloud.firestore {
           // Action: Rename deck
           || incoming().diff(existing()).affectedKeys().hasOnly(['title', 'updatedAt'])
         );
-      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(deckId);
+      allow delete: if isAllowedUser() && isSharedWorkspace(workspaceId) && isValidId(workspaceId) && isValidId(deckId);
     }
 
-    // 5. Mock Exams (converted from uploaded doc files)
-    match /users/{userId}/mockExams/{examId} {
-      allow get: if isValidId(userId) && isValidId(examId) && isOwner(userId);
-      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
-      allow create: if isVerifiedOwner(userId)
-        && isValidId(userId)
+    // 5. Shared Workspace Mock Exams
+    match /workspaces/{workspaceId}/mockExams/{examId} {
+      allow get: if isValidId(workspaceId) && isValidId(examId) && isSharedWorkspace(workspaceId) && isAllowedUser();
+      allow list: if isAllowedUser() && isSharedWorkspace(workspaceId) && existing().workspaceId == workspaceId;
+      allow create: if isAllowedUser()
+        && isSharedWorkspace(workspaceId)
+        && isValidId(workspaceId)
         && isValidId(examId)
-        && incoming().keys().hasAll(['ownerId', 'courseId', 'courseCode', 'title', 'sourceFileName', 'instructions', 'durationMinutes', 'totalQuestions', 'questionTypes', 'questions', 'createdAt', 'updatedAt'])
-        && incoming().keys().hasOnly(['ownerId', 'courseId', 'courseCode', 'title', 'sourceFileName', 'instructions', 'durationMinutes', 'totalQuestions', 'questionTypes', 'questions', 'createdAt', 'updatedAt'])
-        && isValidMockExam(incoming(), userId)
+        && incoming().keys().hasAll(['ownerId', 'workspaceId', 'courseId', 'courseCode', 'title', 'sourceFileName', 'instructions', 'durationMinutes', 'totalQuestions', 'questionTypes', 'questions', 'createdAt', 'updatedAt'])
+        && incoming().keys().hasOnly(['ownerId', 'workspaceId', 'courseId', 'courseCode', 'title', 'sourceFileName', 'instructions', 'durationMinutes', 'totalQuestions', 'questionTypes', 'questions', 'createdAt', 'updatedAt'])
+        && incoming().ownerId == request.auth.uid
+        && isValidMockExam(incoming(), workspaceId)
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
-        && exists(/databases/$(database)/documents/users/$(userId)/courses/$(incoming().courseId));
-      allow update: if isVerifiedOwner(userId)
-        && isValidId(userId)
+        && exists(/databases/$(database)/documents/workspaces/$(workspaceId)/courses/$(incoming().courseId));
+      allow update: if isAllowedUser()
+        && isSharedWorkspace(workspaceId)
+        && isValidId(workspaceId)
         && isValidId(examId)
-        && isValidMockExam(incoming(), userId)
+        && isValidMockExam(incoming(), workspaceId)
+        && incoming().workspaceId == existing().workspaceId
         && incoming().ownerId == existing().ownerId
         && incoming().courseId == existing().courseId
         && incoming().createdAt == existing().createdAt
@@ -330,24 +366,60 @@ service cloud.firestore {
           // Action: Edit parsed questions
           || incoming().diff(existing()).affectedKeys().hasOnly(['questions', 'totalQuestions', 'questionTypes', 'updatedAt'])
         );
-      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(examId);
+      allow delete: if isAllowedUser() && isSharedWorkspace(workspaceId) && isValidId(workspaceId) && isValidId(examId);
     }
 
-    // 6. Completed Exam Attempts (Terminal / Immutable after submit)
-    match /users/{userId}/examAttempts/{attemptId} {
-      allow get: if isValidId(userId) && isValidId(attemptId) && isOwner(userId);
-      allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
-      allow create: if isVerifiedOwner(userId)
-        && isValidId(userId)
+    // 6. Shared Workspace Completed Exam Attempts (Immutable after submit)
+    match /workspaces/{workspaceId}/examAttempts/{attemptId} {
+      allow get: if isValidId(workspaceId) && isValidId(attemptId) && isSharedWorkspace(workspaceId) && isAllowedUser();
+      allow list: if isAllowedUser() && isSharedWorkspace(workspaceId) && existing().workspaceId == workspaceId;
+      allow create: if isAllowedUser()
+        && isSharedWorkspace(workspaceId)
+        && isValidId(workspaceId)
         && isValidId(attemptId)
-        && incoming().keys().hasAll(['ownerId', 'courseId', 'courseCode', 'examId', 'examTitle', 'mode', 'scorePercent', 'correctCount', 'totalQuestions', 'durationSeconds', 'status', 'answers', 'questionResults', 'createdAt'])
-        && incoming().keys().hasOnly(['ownerId', 'courseId', 'courseCode', 'examId', 'examTitle', 'mode', 'scorePercent', 'correctCount', 'totalQuestions', 'durationSeconds', 'status', 'answers', 'questionResults', 'createdAt'])
-        && isValidAttempt(incoming(), userId)
+        && incoming().keys().hasAll(['ownerId', 'workspaceId', 'courseId', 'courseCode', 'examId', 'examTitle', 'mode', 'scorePercent', 'correctCount', 'totalQuestions', 'durationSeconds', 'status', 'answers', 'questionResults', 'createdAt'])
+        && incoming().keys().hasOnly(['ownerId', 'workspaceId', 'courseId', 'courseCode', 'examId', 'examTitle', 'mode', 'scorePercent', 'correctCount', 'totalQuestions', 'durationSeconds', 'status', 'answers', 'questionResults', 'createdAt'])
+        && incoming().ownerId == request.auth.uid
+        && isValidAttempt(incoming(), workspaceId)
         && incoming().createdAt == request.time
-        && exists(/databases/$(database)/documents/users/$(userId)/courses/$(incoming().courseId))
-        && exists(/databases/$(database)/documents/users/$(userId)/mockExams/$(incoming().examId));
+        && exists(/databases/$(database)/documents/workspaces/$(workspaceId)/courses/$(incoming().courseId))
+        && (
+          incoming().examId.matches('^prebuilt-exam-[a-zA-Z0-9_\\-]+$')
+          || exists(/databases/$(database)/documents/workspaces/$(workspaceId)/mockExams/$(incoming().examId))
+        );
       allow update: if false;
-      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(attemptId);
+      allow delete: if isAllowedUser() && isSharedWorkspace(workspaceId) && isValidId(workspaceId) && isValidId(attemptId);
+    }
+
+    // Legacy Single-Owner Paths (read-only for one-time migration by original verified owner)
+    match /users/{userId}/courses/{courseId} {
+      allow get: if isValidId(userId) && isValidId(courseId) && isAllowedUser() && isOwner(userId);
+      allow list: if isAllowedUser() && isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
+    match /users/{userId}/materials/{materialId} {
+      allow get: if isValidId(userId) && isValidId(materialId) && isAllowedUser() && isOwner(userId);
+      allow list: if isAllowedUser() && isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
+    match /users/{userId}/flashcardDecks/{deckId} {
+      allow get: if isValidId(userId) && isValidId(deckId) && isAllowedUser() && isOwner(userId);
+      allow list: if isAllowedUser() && isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
+    match /users/{userId}/mockExams/{examId} {
+      allow get: if isValidId(userId) && isValidId(examId) && isAllowedUser() && isOwner(userId);
+      allow list: if isAllowedUser() && isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
+    match /users/{userId}/examAttempts/{attemptId} {
+      allow get: if isValidId(userId) && isValidId(attemptId) && isAllowedUser() && isOwner(userId);
+      allow list: if isAllowedUser() && isOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create, update, delete: if false;
     }
   }
 }

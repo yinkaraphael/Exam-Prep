@@ -1,5 +1,5 @@
 {
-  "name": "Li's exam prep",
+  "name": "LiPrep",
   "description": "Mobile-first exam study companion built around your exam timetable, with course material uploads, structured study guides, flashcards, and doc-to-mock-exam conversion.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]

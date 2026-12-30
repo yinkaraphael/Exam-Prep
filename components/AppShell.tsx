@@ -39,8 +39,6 @@ export function AppShell({
   const { user, signingIn, theme, setTheme, handleSignIn, handleSignOut } = useFirebase();
   const [accountOpen, setAccountOpen] = useState(false);
 
-  const firstName = user?.displayName ? user.displayName.split(' ')[0] : 'Account';
-
   const handleToggleTheme = () => {
     const next = theme === 'dark' ? 'light' : 'dark';
     setTheme(next);
@@ -64,7 +62,7 @@ export function AppShell({
           onClick={() => onSelectTab('schedule')}
           className="font-display text-xl font-bold tracking-tight text-[#1d5fd6] dark:text-[#7ab0ff] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d5fd6] rounded-md"
         >
-          Li&apos;s exam prep
+          LiPrep
         </button>
 
         <nav className="flex items-center gap-2" aria-label="Primary">
@@ -93,10 +91,11 @@ export function AppShell({
               <button
                 type="button"
                 onClick={() => setAccountOpen((prev) => !prev)}
-                className="inline-flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-xl bg-white dark:bg-[#121c30] text-sm font-semibold text-[#0f1f3d] dark:text-[#edf2fc] hover:bg-[#e8f0fe] dark:hover:bg-[#1a2844] transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[0_1px_2px_rgba(15,31,61,0.04)] dark:shadow-none"
+                aria-label="Account menu"
+                title="Account"
+                className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-white dark:bg-[#121c30] text-[#1d5fd6] dark:text-[#7ab0ff] hover:bg-[#e8f0fe] dark:hover:bg-[#1a2844] transition-colors shrink-0 cursor-pointer shadow-[0_1px_2px_rgba(15,31,61,0.04)] dark:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d5fd6]"
               >
-                <UserIcon className="w-4 h-4 text-[#1d5fd6] dark:text-[#7ab0ff]" />
-                <span className="max-w-[120px] truncate">{firstName}</span>
+                <UserIcon className="w-4 h-4" />
               </button>
               {accountOpen && (
                 <>
@@ -157,7 +156,7 @@ export function AppShell({
           onClick={() => onSelectTab('schedule')}
           className="font-display text-lg font-bold tracking-tight text-[#1d5fd6] dark:text-[#7ab0ff] whitespace-nowrap shrink-0"
         >
-          Li&apos;s exam prep
+          LiPrep
         </button>
         <div className="flex items-center gap-1 shrink-0">
           <button
@@ -172,10 +171,11 @@ export function AppShell({
             <button
               type="button"
               onClick={() => setAccountOpen((prev) => !prev)}
-              className="min-h-[40px] px-2.5 flex items-center gap-1.5 rounded-xl bg-white dark:bg-[#121c30] text-xs font-semibold text-[#1d5fd6] dark:text-[#93c5fd]"
+              aria-label="Account menu"
+              title="Account"
+              className="w-10 h-10 flex items-center justify-center rounded-xl bg-white dark:bg-[#121c30] text-[#1d5fd6] dark:text-[#93c5fd] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1d5fd6]"
             >
-              <UserIcon className="w-3.5 h-3.5" />
-              <span className="max-w-[72px] truncate">{firstName}</span>
+              <UserIcon className="w-[18px] h-[18px]" />
             </button>
           ) : (
             <button
@@ -221,10 +221,10 @@ export function AppShell({
         <button
           type="button"
           onClick={() => onSelectTab('schedule')}
-          className="font-display text-sm font-bold text-[#1d5fd6] dark:text-[#7ab0ff] w-11 h-10 flex items-center justify-center rounded-xl"
-          title="Li's exam prep"
+          className="font-display text-[11px] font-bold text-[#1d5fd6] dark:text-[#7ab0ff] w-12 h-10 flex items-center justify-center rounded-xl"
+          title="LiPrep"
         >
-          Li
+          LiPrep
         </button>
 
         <nav className="flex flex-col items-center gap-1 w-full px-1">

@@ -1,7 +1,17 @@
 'use client';
 
 import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  signOut,
+  type User,
+} from 'firebase/auth';
 import { getFirestore, doc, getDocFromServer } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
@@ -15,6 +25,22 @@ googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 export async function signInWithGoogle() {
   return signInWithPopup(auth, googleProvider);
+}
+
+export async function signInWithEmail(email: string, password: string) {
+  return signInWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
+}
+
+export async function createAccountWithEmail(email: string, password: string) {
+  return createUserWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
+}
+
+export async function sendVerificationForUser(user: User) {
+  return sendEmailVerification(user);
+}
+
+export async function resetPasswordByEmail(email: string) {
+  return sendPasswordResetEmail(auth, email.trim().toLowerCase());
 }
 
 export async function logOut() {
