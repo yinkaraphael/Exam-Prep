@@ -304,6 +304,23 @@ export async function loadAllUserData(uid: string): Promise<{
 
   if (courses.length === 0) {
     courses = await seedOrMigrateSharedWorkspace(uid);
+  } else {
+    const outdatedPsy225 = courses.find(
+      (c) => c.id === 'PSY225' && c.examDate === '2027-01-23' && c.slotKey === 'slot1'
+    );
+    if (outdatedPsy225) {
+      const updatedPatch = {
+        timeSlot: '1:00 PM – 3:30 PM',
+        slotKey: 'slot3' as SlotKey,
+      };
+      courses = courses.map((c) =>
+        c.id === 'PSY225' ? { ...c, ...updatedPatch } : c
+      );
+      await updateDoc(doc(db, `${coursesPath}/PSY225`), {
+        ...updatedPatch,
+        updatedAt: serverTimestamp(),
+      }).catch(() => {});
+    }
   }
 
   const [materialsSnap, decksSnap, examsSnap, attemptsSnap] = await Promise.all([

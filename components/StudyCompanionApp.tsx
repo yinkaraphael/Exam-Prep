@@ -72,10 +72,20 @@ const OFFICIAL_TITLE_MAP = new Map(
 );
 
 function enrichCourseTitles(list: CourseRecord[]): CourseRecord[] {
-  return list.map((c) => ({
-    ...c,
-    title: c.title || OFFICIAL_TITLE_MAP.get(c.id) || '',
-  }));
+  return list.map((c) => {
+    const base = {
+      ...c,
+      title: c.title || OFFICIAL_TITLE_MAP.get(c.id) || '',
+    };
+    if (base.id === 'PSY225' && base.examDate === '2027-01-23' && base.slotKey === 'slot1') {
+      return {
+        ...base,
+        timeSlot: '1:00 PM – 3:30 PM',
+        slotKey: 'slot3',
+      };
+    }
+    return base;
+  });
 }
 
 function sortCourses(list: CourseRecord[]): CourseRecord[] {
@@ -113,6 +123,7 @@ function AuthenticatedStudyWorkspace() {
     exam: MockExamRecord;
     mode: 'exam' | 'practice';
     runKey: number;
+    reviewAttempt?: ExamAttemptRecord | null;
   } | null>(null);
 
   const [courseModalOpen, setCourseModalOpen] = useState(false);
@@ -663,14 +674,17 @@ function AuthenticatedStudyWorkspace() {
     const priorAttempts = activeAttempts.filter((a) => a.examId === runningExam.exam.id);
     return (
       <MockExamRunner
-        key={`${runningExam.exam.id}-${runningExam.mode}-${runningExam.runKey}`}
+        key={`${runningExam.exam.id}-${runningExam.mode}-${runningExam.runKey}-${
+          runningExam.reviewAttempt?.id ?? 'new'
+        }`}
         exam={runningExam.exam}
         mode={runningExam.mode}
         priorAttempts={priorAttempts}
+        reviewAttempt={runningExam.reviewAttempt ?? null}
         onExit={() => setRunningExam(null)}
         onRetake={(nextMode) =>
           setRunningExam((prev) =>
-            prev ? { exam: prev.exam, mode: nextMode, runKey: Date.now() } : null
+            prev ? { exam: prev.exam, mode: nextMode, runKey: Date.now(), reviewAttempt: null } : null
           )
         }
         onCompleteAttempt={handleCompleteAttempt}
@@ -728,7 +742,12 @@ function AuthenticatedStudyWorkspace() {
             setSelectedCourseId(null);
             setActiveTab('mocks');
           }}
-          onStartExam={(exam, mode) => setRunningExam({ exam, mode, runKey: Date.now() })}
+          onStartExam={(exam, mode) =>
+            setRunningExam({ exam, mode, runKey: Date.now(), reviewAttempt: null })
+          }
+          onReviewAttempt={(exam, attempt) =>
+            setRunningExam({ exam, mode: attempt.mode, runKey: Date.now(), reviewAttempt: attempt })
+          }
           onDeleteExam={handleDeleteExam}
         />
       ) : activeTab === 'schedule' ? (
@@ -760,7 +779,12 @@ function AuthenticatedStudyWorkspace() {
           attempts={activeAttempts}
           initialCourseId={converterCourseId}
           onSaveExam={handleSaveExam}
-          onStartExam={(exam, mode) => setRunningExam({ exam, mode, runKey: Date.now() })}
+          onStartExam={(exam, mode) =>
+            setRunningExam({ exam, mode, runKey: Date.now(), reviewAttempt: null })
+          }
+          onReviewAttempt={(exam, attempt) =>
+            setRunningExam({ exam, mode: attempt.mode, runKey: Date.now(), reviewAttempt: attempt })
+          }
           onDeleteExam={handleDeleteExam}
         />
       ) : (
@@ -774,6 +798,9 @@ function AuthenticatedStudyWorkspace() {
           theme={theme}
           isSignedIn={Boolean(uid && loadedUid === uid)}
           onOpenCourse={handleOpenCourse}
+          onReviewAttempt={(exam, attempt) =>
+            setRunningExam({ exam, mode: attempt.mode, runKey: Date.now(), reviewAttempt: attempt })
+          }
           onDeleteAttempt={handleDeleteAttempt}
           onUpdateStudyGoal={handleUpdateGoal}
           onToggleTheme={() => {

@@ -35,7 +35,7 @@ export interface TimetableCourseSeed {
   venue: string;
 }
 
-// Transcribed directly from the attached exam timetable image (/assets/aistudio/image_7d54e3f7.png)
+// Transcribed directly from the attached exam timetable image (/assets/aistudio/image_9ffa646f.png)
 export const INITIAL_TIMETABLE_COURSES: TimetableCourseSeed[] = [
   {
     id: 'GES107',
@@ -128,8 +128,8 @@ export const INITIAL_TIMETABLE_COURSES: TimetableCourseSeed[] = [
     department: 'PSY',
     examDate: '2027-01-23',
     dayLabel: 'Saturday, 23 January, 2027',
-    timeSlot: '8:00 AM – 10:30 AM',
-    slotKey: 'slot1',
+    timeSlot: '1:00 PM – 3:30 PM',
+    slotKey: 'slot3',
     durationMinutes: 150,
     venue: '',
   },
@@ -171,7 +171,7 @@ export const INITIAL_TIMETABLE_COURSES: TimetableCourseSeed[] = [
   },
 ];
 
-export const TIMETABLE_IMAGE_PATH = withBasePath('/assets/aistudio/image_7d54e3f7.png');
+export const TIMETABLE_IMAGE_PATH = withBasePath('/assets/aistudio/image_9ffa646f.png');
 
 export function getExamStartDate(examDate: string, slotKey: SlotKey): Date {
   const slot = TIME_SLOTS.find((s) => s.key === slotKey) ?? TIME_SLOTS[0];

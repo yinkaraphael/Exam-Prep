@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { DEPARTMENT_LABELS } from '@/lib/timetable';
 import { formatBytes } from '@/lib/validation';
-import { computeAttemptStats, formatDelta } from '@/lib/examStats';
+import { computeAttemptStats, formatDelta, sortAttemptsNewestFirst } from '@/lib/examStats';
 import type {
   CourseMaterialRecord,
   CourseRecord,
@@ -39,6 +39,7 @@ interface MockExamsViewProps {
     questions: MockQuestion[];
   }) => Promise<MockExamRecord>;
   onStartExam: (exam: MockExamRecord, mode: 'exam' | 'practice') => void;
+  onReviewAttempt: (exam: MockExamRecord, attempt: ExamAttemptRecord) => void;
   onDeleteExam: (examId: string) => Promise<void>;
 }
 
@@ -50,6 +51,7 @@ export function MockExamsView({
   initialCourseId,
   onSaveExam,
   onStartExam,
+  onReviewAttempt,
   onDeleteExam,
 }: MockExamsViewProps) {
   const [selectedCourseId, setSelectedCourseId] = useState<string>(
@@ -207,7 +209,7 @@ export function MockExamsView({
           Mock exams
         </h1>
         <p className="text-sm text-[#4b5d7a] dark:text-[#9db0ce] mt-1">
-          All 11 full 100-question mock exams are ready below. Track your tries, scores, and missed answers after every sitting.
+          Every attempt shuffles question order with answers locked until submission. Review completed attempts anytime.
         </p>
       </div>
 
@@ -486,7 +488,11 @@ export function MockExamsView({
         ) : (
           <div className="space-y-3">
             {filteredExams.map((exam) => {
-              const stats = computeAttemptStats(attempts.filter((a) => a.examId === exam.id));
+              const examAttempts = sortAttemptsNewestFirst(
+                attempts.filter((a) => a.examId === exam.id)
+              );
+              const latestAttempt = examAttempts[0] ?? null;
+              const stats = computeAttemptStats(examAttempts);
               return (
                 <div
                   key={exam.id}
@@ -531,6 +537,16 @@ export function MockExamsView({
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                    {latestAttempt && (
+                      <button
+                        type="button"
+                        onClick={() => onReviewAttempt(exam, latestAttempt)}
+                        className="inline-flex items-center gap-1.5 min-h-[42px] px-3.5 rounded-xl bg-[#e8f0fe] dark:bg-[#172a4f] hover:bg-[#dbe7fd] dark:hover:bg-[#1f3766] text-[#164eb5] dark:text-[#93c5fd] text-xs font-medium transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1d5fd6]"
+                      >
+                        <FileCheck2 className="w-3.5 h-3.5" />
+                        Review last
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => onStartExam(exam, 'practice')}

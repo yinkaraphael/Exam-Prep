@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Moon, Sun, Trash2 } from 'lucide-react';
+import { FileCheck2, Moon, Sun, Trash2 } from 'lucide-react';
 import { formatTimer } from '@/lib/validation';
 import { computeAttemptStats, sortAttemptsNewestFirst } from '@/lib/examStats';
 import type {
@@ -23,6 +23,7 @@ interface ProgressViewProps {
   theme: 'light' | 'dark';
   isSignedIn: boolean;
   onOpenCourse: (courseId: string) => void;
+  onReviewAttempt: (exam: MockExamRecord, attempt: ExamAttemptRecord) => void;
   onDeleteAttempt: (attemptId: string) => Promise<void>;
   onUpdateStudyGoal: (minutes: number) => Promise<void>;
   onToggleTheme: () => void;
@@ -44,6 +45,7 @@ export function ProgressView({
   theme,
   isSignedIn,
   onOpenCourse,
+  onReviewAttempt,
   onDeleteAttempt,
   onUpdateStudyGoal,
   onToggleTheme,
@@ -196,37 +198,58 @@ export function ProgressView({
           </p>
         ) : (
           <ul className="space-y-px bg-[#f4f7fc] dark:bg-[#0c1322]">
-            {sortedAttempts.map((att) => (
-              <li
-                key={att.id}
-                className="px-5 py-3.5 bg-white dark:bg-[#121c30] hover:bg-[#e5edf9]/40 dark:hover:bg-[#1a2844]/60 transition-colors flex items-center justify-between gap-4"
-              >
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-[#0f1f3d] dark:text-[#edf2fc] truncate">
-                    <span className="text-[#1d5fd6] dark:text-[#7ab0ff] mr-2 tabular-nums">
-                      {att.courseCode}
+            {sortedAttempts.map((att) => {
+              const matchedExam = exams.find((e) => e.id === att.examId) ?? null;
+              return (
+                <li
+                  key={att.id}
+                  className="px-5 py-3.5 bg-white dark:bg-[#121c30] hover:bg-[#e5edf9]/40 dark:hover:bg-[#1a2844]/60 transition-colors flex flex-wrap sm:flex-nowrap items-center justify-between gap-3"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-[#0f1f3d] dark:text-[#edf2fc] truncate">
+                      <span className="text-[#1d5fd6] dark:text-[#7ab0ff] mr-2 tabular-nums">
+                        {att.courseCode}
+                      </span>
+                      {att.examTitle}
+                    </p>
+                    <p className="text-xs text-[#4b5d7a] dark:text-[#9db0ce] tabular-nums mt-0.5">
+                      {att.mode === 'exam' ? 'Timed exam' : 'Untimed practice'} · {att.correctCount}/{att.totalQuestions} · {formatTimer(att.durationSeconds)}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                    <span
+                      className={`tabular-nums text-base font-semibold ${
+                        att.scorePercent >= 70
+                          ? 'text-[#0e7a48] dark:text-[#6ee7b7]'
+                          : att.scorePercent >= 50
+                          ? 'text-[#1d5fd6] dark:text-[#7ab0ff]'
+                          : 'text-[#c02626] dark:text-[#fca5a5]'
+                      }`}
+                    >
+                      {Math.round(att.scorePercent)}%
                     </span>
-                    {att.examTitle}
-                  </p>
-                  <p className="text-xs text-[#4b5d7a] dark:text-[#9db0ce] tabular-nums mt-0.5">
-                    {att.mode === 'exam' ? 'Timed exam' : 'Practice'} · {att.correctCount}/{att.totalQuestions} · {formatTimer(att.durationSeconds)}
-                  </p>
-                </div>
-                <div className="flex items-center gap-3 shrink-0">
-                  <span className="tabular-nums text-base font-semibold text-[#1d5fd6] dark:text-[#7ab0ff]">
-                    {Math.round(att.scorePercent)}%
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => onDeleteAttempt(att.id)}
-                    aria-label="Delete attempt"
-                    className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl text-[#667896] hover:text-[#c02626] hover:bg-[#fdecec] dark:hover:bg-[#33181a] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1d5fd6]"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </li>
-            ))}
+                    {matchedExam && (
+                      <button
+                        type="button"
+                        onClick={() => onReviewAttempt(matchedExam, att)}
+                        className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-xl bg-[#e8f0fe] dark:bg-[#172a4f] hover:bg-[#dbe7fd] dark:hover:bg-[#1f3766] text-[#164eb5] dark:text-[#93c5fd] text-xs font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1d5fd6]"
+                      >
+                        <FileCheck2 className="w-3.5 h-3.5" />
+                        Review
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => onDeleteAttempt(att.id)}
+                      aria-label="Delete attempt"
+                      className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl text-[#667896] hover:text-[#c02626] hover:bg-[#fdecec] dark:hover:bg-[#33181a] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1d5fd6]"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>
